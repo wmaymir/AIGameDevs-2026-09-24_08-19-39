@@ -95,9 +95,101 @@ public class TankPlayerAi : TankPlayer
         }
         //----------------------------------------------------------------------------------------------
 
+        //ELEVATION FUZZY MANIFOLD
 
-        //Todo: Add code here.
+        //Holds the height difference to the opponent
+        float fElevation = vecToOpp.y;
 
+        //Shifts values by 75.
+        //This is so that we only work with positive values for the fuzzysets to read.
+        //This is necessary because there are negative coordinates in the map below 0, 0
+        float fElevationShift = 75.0f;
+        fElevation += fElevationShift;
+
+        //Uses the functions we made in the fuzzyfunctions script
+        //Gets the membership for the below set (which is a downwards slope)
+        float fElevation_Below = FuzzyFunctions.ReverseGradient(fElevation, fElevationShift, 0.0f);
+
+        //Gets the membership for the same set (which is triangular)
+        float fElevation_Same = FuzzyFunctions.Triangle(fElevation, fElevationShift - 32.5f, fElevationShift, fElevationShift + 32.5f);
+
+        //Gets the membership for the above set (which is an upwards slope)
+        float fElevation_Above = FuzzyFunctions.Gradient(fElevation, fElevationShift, fElevationShift + 75.0f);
+
+
+        //WIND FUZZY MANIFOLD
+
+        //AI is always on the right;
+        //Negative wind always means towards the player and positive wind always is towards the AI
+        float fWindStrength = environment.fWindStrength;
+
+        //We add the maximum wind stregnth allowed to have usable number that is never negative
+        fWindStrength += Environment.kMaxWindStrength;
+
+        //Gets the membership for the fast and with set
+        float fWind_Fast_With = FuzzyFunctions.ReverseGradient(fWindStrength, Environment.kMaxWindStrength - 2.5f, Environment.kMaxWindStrength - 5.0f);
+        //Gets the membership for the slow and with set
+        float fWind_Slow_With = FuzzyFunctions.Triangle(fWindStrength, Environment.kMaxWindStrength - 5.0f, Environment.kMaxWindStrength - 2.5f, Environment.kMaxWindStrength + 2.5f);
+        //Gets the membership for the slow and against set
+        float fWind_Slow_Against = FuzzyFunctions.Triangle(fWindStrength, Environment.kMaxWindStrength - 2.5f, Environment.kMaxWindStrength + 2.5f, Environment.kMaxWindStrength + 5.0f);
+        //Gets the membership for the fast and against set
+        float fWind_Fast_Against = FuzzyFunctions.Gradient(fWindStrength, Environment.kMaxWindStrength + 2.5f, Environment.kMaxWindStrength + 5.0f);
+
+
+        //FUZZY RULES CALCULATION
+
+        //all outcomes for fast against
+        float fRule1 = FuzzyFunctions.AND(fElevation_Above, fWind_Fast_Against);
+        float fRule2 = FuzzyFunctions.AND(fElevation_Same, fWind_Fast_Against);
+        float fRule3 = FuzzyFunctions.AND(fElevation_Below, fWind_Fast_Against);
+
+        //all outcomes for slow against
+        float fRule4 = FuzzyFunctions.AND(fElevation_Above, fWind_Slow_Against);
+        float fRule5 = FuzzyFunctions.AND(fElevation_Same, fWind_Slow_Against);
+        float fRule6 = FuzzyFunctions.AND(fElevation_Below, fWind_Slow_Against);
+
+        //all outcomes for slow with
+        float fRule7 = FuzzyFunctions.AND(fElevation_Above, fWind_Slow_With);
+        float fRule8 = FuzzyFunctions.AND(fElevation_Same, fWind_Slow_With);
+        float fRule9 = FuzzyFunctions.AND(fElevation_Below, fWind_Slow_With);
+
+        //all outcomes for fast with
+        float fRule10 = FuzzyFunctions.AND(fElevation_Above, fWind_Fast_With);
+        float fRule11 = FuzzyFunctions.AND(fElevation_Same, fWind_Fast_With);
+        float fRule12 = FuzzyFunctions.AND(fElevation_Below, fWind_Fast_With);
+
+
+        //ANGLE CALCULATIONS
+        //lowest angle is 90' (left), and highest is 0' (up)
+
+        //Uses the OR function from the fuzzy functions script
+        //Set low angle
+        float fAngle_Low = FuzzyFunctions.OR(fRule1, FuzzyFunctions.OR(fRule2, FuzzyFunctions.OR(
+            fRule3, FuzzyFunctions.OR(fRule9, FuzzyFunctions.OR(fRule10, FuzzyFunctions.OR(fRule11, fRule12))))));
+
+        //Set Medium angle
+        float fAngle_Medium = FuzzyFunctions.OR(fRule4, FuzzyFunctions.OR(fRule6, fRule8));
+
+        //Set High angle
+        float fAngle_High = FuzzyFunctions.OR(fRule5, fRule7);
+
+
+        //OUTCOME (makes the AI random rather than traditional defuzzification
+        if (fAngle_Low > fAngle_Medium && fAngle_Low > fAngle_High)
+        {
+            //Sets the angle as a random "low value"
+            fDesiredAngle = Random.Range(kMediumAngleRange, kLowAngleRange);
+        }
+        else if (fAngle_Medium > fAngle_High)
+        {
+            //Sets the angle as a random "medium value"
+            fDesiredAngle = Random.Range(kHighAngleRange, kMediumAngleRange);
+        }
+        else
+        {
+            //Sets the angle as a random "high value"
+            fDesiredAngle = Random.Range(0.0f, kHighAngleRange);
+        }
 
         //We now have our angle.
         bChosenAim = true;
