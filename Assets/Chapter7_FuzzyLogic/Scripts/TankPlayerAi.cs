@@ -257,8 +257,61 @@ public class TankPlayerAi : TankPlayer
         //----------------------------------------------------------------------------------------------
 
 
-        //Todo: Add code here.
+        //Create a local variable to hold distance to oponent
+        float fDistance = vecToOpp.magnitude;
 
+        float fDistance_Near = FuzzyFunctions.ReverseGradient(fDistance, 105.0f, 52.5f);
+        float fDistance_Medium = FuzzyFunctions.Triangle(fDistance, 52.5f, 105.0f, 157.5f);
+        float fDistance_Far = FuzzyFunctions.Gradient(fDistance, 105.0f, 157.5f);
+
+        //Calculate wind strength
+        float fWindStrength = environment.fWindStrength;
+        fWindStrength += Environment.kMaxWindStrength;
+
+        float fWind_Fast_With = FuzzyFunctions.ReverseGradient(fWindStrength, Environment.kMaxWindStrength - 2.5f, Environment.kMaxWindStrength - 5.0f);
+        float fWind_Slow_With = FuzzyFunctions.Triangle(fWindStrength, Environment.kMaxWindStrength - 5.0f, Environment.kMaxWindStrength - 2.5f, Environment.kMaxWindStrength + 2.5f);
+        float fWind_Slow_Against = FuzzyFunctions.Triangle(fWindStrength, Environment.kMaxWindStrength - 2.5f, Environment.kMaxWindStrength + 2.5f, Environment.kMaxWindStrength + 5.0f);
+        float fWind_Fast_Against = FuzzyFunctions.Gradient(fWindStrength, Environment.kMaxWindStrength + 2.5f, Environment.kMaxWindStrength + 5.0f);
+
+        //Calculate values for each rule
+        float fRule1 = FuzzyFunctions.AND(fDistance_Near, fWind_Fast_Against);
+        float fRule2 = FuzzyFunctions.AND(fDistance_Medium, fWind_Fast_Against);
+        float fRule3 = FuzzyFunctions.AND(fDistance_Far, fWind_Fast_Against);
+
+        float fRule4 = FuzzyFunctions.AND(fDistance_Near, fWind_Slow_Against);
+        float fRule5 = FuzzyFunctions.AND(fDistance_Medium, fWind_Slow_Against);
+        float fRule6 = FuzzyFunctions.AND(fDistance_Far, fWind_Slow_Against);
+
+        float fRule7 = FuzzyFunctions.AND(fDistance_Near, fWind_Slow_With);
+        float fRule8 = FuzzyFunctions.AND(fDistance_Medium, fWind_Slow_With);
+        float fRule9 = FuzzyFunctions.AND(fDistance_Far, fWind_Slow_With);
+
+        float fRule10 = FuzzyFunctions.AND(fDistance_Near, fWind_Fast_With);
+        float fRule11 = FuzzyFunctions.AND(fDistance_Medium, fWind_Fast_With);
+        float fRule12 = FuzzyFunctions.AND(fDistance_Far, fWind_Fast_With);
+
+        //Combine rules to give us a single crisp value
+        float fPower_Light = FuzzyFunctions.OR(fRule4, FuzzyFunctions.OR(fRule7, FuzzyFunctions.OR(fRule10, fRule11)));
+        float fPower_Medium = FuzzyFunctions.OR(fRule1, FuzzyFunctions.OR(fRule5, FuzzyFunctions.OR(fRule6, FuzzyFunctions.OR(fRule8, FuzzyFunctions.OR(fRule9, fRule12)))));
+        float fPower_Strong = FuzzyFunctions.OR(fRule2, fRule3);
+
+        //Check if Light was highest score
+        if (fPower_Light > fPower_Medium && fPower_Light > fPower_Strong)
+        {
+            fDesiredPower = Random.Range(kMinPowerRange, kLowPowerRange);
+        }
+
+        //Medium?
+        else if (fPower_Medium > fPower_Strong)
+        {
+            fDesiredPower = Random.Range(kLowPowerRange, kMediumPowerRange);
+        }
+
+        //Strong is the only option left
+        else
+        {
+            fDesiredPower = Random.Range(kMediumPowerRange, kStrongPowerRange);
+        }
 
         //We now have our power.
         bChosenPower = true;
