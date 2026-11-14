@@ -60,9 +60,7 @@ public class TankPlayerAi : TankPlayer
                 //Get the vector in current direction.
                 float radian = Mathf.Deg2Rad * fCurrentAngle;
 
-                Vector2 vEndOfTurretPos = (Vector2)transform.position + Vector2.up;
-                vFireDirection = VectorMath.RotateAroundAPoint((Vector2)transform.position, vEndOfTurretPos, radian);
-                vFireDirection = VectorMath.Normalize(vFireDirection);
+                vFireDirection = new Vector2(-Mathf.Sin(radian), Mathf.Cos(radian)).normalized;
 
                 powerBar.transform.gameObject.SetActive(true);
 
