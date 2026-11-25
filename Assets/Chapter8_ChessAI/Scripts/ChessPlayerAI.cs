@@ -1,26 +1,27 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Purchasing;
 
 public class ChessPlayerAI : ChessPlayer
 {
 	//--------------------------------------------------------------------------------------------------
 	private const int MaxInt = 99999;
 
-	private const int kPawnScore        = 2;
-    private const int kKnightScore      = 10;
-    private const int kBishopScore      = 10;
-    private const int kRookScore        = 25;
-    private const int kQueenScore       = 50;
-    private const int kKingScore        = 100;
+	private const int kPawnScore = 2;
+	private const int kKnightScore = 10;
+	private const int kBishopScore = 10;
+	private const int kRookScore = 25;
+	private const int kQueenScore = 50;
+	private const int kKingScore = 100;
 
-    private const int kCheckScore       = 20;
-    private const int kCheckmateScore   = 1000;
-    private const int kStalemateScore   = 25; //Tricky one because sometimes you want this, sometimes you don't.
+	private const int kCheckScore = 20;
+	private const int kCheckmateScore = 1000;
+	private const int kStalemateScore = 25; //Tricky one because sometimes you want this, sometimes you don't.
 
-    private const int kPieceWeight      = 4; //Scores as above.
-    private const int kMoveWeight       = 2; //Number of moves available to pieces.
-    private const int kPositionalWeight = 1; //Whether in CHECK, CHECKMATE or STALEMATE.
+	private const int kPieceWeight = 4; //Scores as above.
+	private const int kMoveWeight = 2; //Number of moves available to pieces.
+	private const int kPositionalWeight = 1; //Whether in CHECK, CHECKMATE or STALEMATE.
 
 	//--------------------------------------------------------------------------------------------------
 
@@ -28,16 +29,16 @@ public class ChessPlayerAI : ChessPlayer
 
 	ChessOpenings chessOpenings = null;
 
-    //--------------------------------------------------------------------------------------------------
+	//--------------------------------------------------------------------------------------------------
 
-    private void Start()
-    {
+	private void Start()
+	{
 		chessOpenings = GetComponent<ChessOpenings>();
-    }
+	}
 
-    //--------------------------------------------------------------------------------------------------
+	//--------------------------------------------------------------------------------------------------
 
-    void Update()
+	void Update()
 	{
 		if (chessBoard != null && chessBoard.boardLayout != null)
 		{
@@ -163,182 +164,239 @@ public class ChessPlayerAI : ChessPlayer
 
 	int Maximise(ChessBoard boardToTest, int currentSearchDepth, ref Move bestMove, int parentLow)
 	{
-		//Todo: Add code here.
-		return 0;
-	}
 
-	//--------------------------------------------------------------------------------------------------
+        // If we're at the final node return the heuristic
+        if (currentSearchDepth == 0)
+        {
+            return ScoreTheBoard(boardToTest);
+        }
 
-	int Minimise(ChessBoard boardToTest, int currentSearchDepth, ref Move bestMove, int parentHigh)
-	{
-		//Todo: Add code here.
-		return 0;
-	}
+        // Sets the initial best value. It should be really low so it gets changed
+        int bestValue = -MaxInt;
 
-	//--------------------------------------------------------------------------------------------------
+		// Makes a new temporary ChessBoard for evaluation without editing the real one
+		ChessBoard tempBoard = new ChessBoard();
+		// Copies and applies the information from the current board
+		tempBoard.CopyInternalBoard(boardToTest);
 
-	int ScoreTheBoard(ChessBoard boardToScore)
-	{
-		int pieceScore = 0;
-		int moveScore = 0;
-		int positionalScore = 0;
-		List<Move> availableMoves = new List<Move>();
+		// Creates a list for all the moves to iterate through
+		List<Move> moves = new List<Move>();
+		// Looks through the board, finds every piece of the current color, and gets all the move options for every piece found
+		GetAllMoveOptions(tempBoard, colour, ref moves);
 
-		//------------------------------------------------------------------------------------------------------------------------
-		//Individual piece scoring
-		//------------------------------------------------------------------------------------------------------------------------
-		for (int iCol = 0; iCol < ChessBoard.boardDimensions; iCol++)
+		// Only process the avilible moves if we have more moves to process
+		if (moves.Count > 0)
 		{
-			for (int iRow = 0; iRow < ChessBoard.boardDimensions; iRow++)
+			// Process for every move
+			for (int i = 0; i < moves.Count; i++)
 			{
-				PieceDetails currentPiece = boardToScore.boardLayout[iRow, iCol];
-
-				//All pieces score differently.
-				GridPosition gridPosition = new GridPosition(iRow, iCol);
-
-				switch (currentPiece.pieceType)
+				// AlphaBeta pruning; if Minimize() wouldn't select that value, don't bother with it
+				if (bestValue > parentLow)
 				{
-					case PieceType.Pawn:
-						if (currentPiece.pieceColour == colour)
-						{
-							pieceScore += kPawnScore;
+					return bestValue;
+				}
+				else
+				{
+					// Modifies the board by moving the desired piece into the desired position
+					tempBoard.CopyInternalBoard(boardToTest);
+					tempBoard.MovePiece(moves[i].from_Row, moves[i].from_Col, moves[i].to_Row, moves[i].to_Col);
 
-							//Extra points for getting close to promotion.
-							if (colour == PieceColour.White && gridPosition.row >= 4)
+					// Passes the board deeper down the tree, calling Minimise()
+					// Passes in the altered board, new depth the minimize function will be at, the best move, and the best value
+					// which becomes the parentHigh variable
+					int value = Minimise(tempBoard, currentSearchDepth - 1, ref bestMove, bestValue);
+
+					// After returning from Minimize, check if the output value is greater than our best one so far
+					if (value > bestValue)
+					{
+						bestValue = value;
+
+						// If we are at the starting depth, store the move that got the good score
+						if (currentSearchDepth == searchDepth)
+						{
+							bestMove = moves[i];
+						}
+					}
+				}
+			}
+		}
+
+        // Returns the best value from the function
+        return bestValue;
+
+        //--------------------------------------------------------------------------------------------------
+
+        int Minimise(ChessBoard boardToTest, int currentSearchDepth, ref Move bestMove, int parentHigh)
+		{
+			//Todo: Add code here.
+			return 0;
+		}
+
+		//--------------------------------------------------------------------------------------------------
+
+		int ScoreTheBoard(ChessBoard boardToScore)
+		{
+			int pieceScore = 0;
+			int moveScore = 0;
+			int positionalScore = 0;
+			List<Move> availableMoves = new List<Move>();
+
+			//------------------------------------------------------------------------------------------------------------------------
+			//Individual piece scoring
+			//------------------------------------------------------------------------------------------------------------------------
+			for (int iCol = 0; iCol < ChessBoard.boardDimensions; iCol++)
+			{
+				for (int iRow = 0; iRow < ChessBoard.boardDimensions; iRow++)
+				{
+					PieceDetails currentPiece = boardToScore.boardLayout[iRow, iCol];
+
+					//All pieces score differently.
+					GridPosition gridPosition = new GridPosition(iRow, iCol);
+
+					switch (currentPiece.pieceType)
+					{
+						case PieceType.Pawn:
+							if (currentPiece.pieceColour == colour)
 							{
-								moveScore += 8 - (8 - gridPosition.row);
+								pieceScore += kPawnScore;
+
+								//Extra points for getting close to promotion.
+								if (colour == PieceColour.White && gridPosition.row >= 4)
+								{
+									moveScore += 8 - (8 - gridPosition.row);
+								}
+								else if (colour == PieceColour.Black && gridPosition.row <= 3)
+								{
+									moveScore += 8 - gridPosition.row;
+								}
 							}
-							else if (colour == PieceColour.Black && gridPosition.row <= 3)
+							else
 							{
-								moveScore += 8 - gridPosition.row;
+								pieceScore -= kPawnScore;
 							}
-						}
-						else
-						{
-							pieceScore -= kPawnScore;
-						}
-						break;
+							break;
 
-					case PieceType.Knight:
-						if (currentPiece.pieceColour == colour)
-						{
-							pieceScore += kKnightScore;
+						case PieceType.Knight:
+							if (currentPiece.pieceColour == colour)
+							{
+								pieceScore += kKnightScore;
 
-							//Extra points for the more move options available.
-							GetKnightMoveOptions(gridPosition, currentPiece, boardToScore, ref availableMoves);
-							moveScore += availableMoves.Count;
-						}
-						else
-							pieceScore -= kKnightScore;
-						break;
+								//Extra points for the more move options available.
+								GetKnightMoveOptions(gridPosition, currentPiece, boardToScore, ref availableMoves);
+								moveScore += availableMoves.Count;
+							}
+							else
+								pieceScore -= kKnightScore;
+							break;
 
-					case PieceType.Bishop:
-						if (currentPiece.pieceColour == colour)
-						{
-							pieceScore += kBishopScore;
+						case PieceType.Bishop:
+							if (currentPiece.pieceColour == colour)
+							{
+								pieceScore += kBishopScore;
 
-							//Extra points for the more move options available.
-							GetDiagonalMoveOptions(gridPosition, currentPiece, boardToScore, ref availableMoves);
-							moveScore += availableMoves.Count;
-						}
-						else
-							pieceScore -= kBishopScore;
-						break;
+								//Extra points for the more move options available.
+								GetDiagonalMoveOptions(gridPosition, currentPiece, boardToScore, ref availableMoves);
+								moveScore += availableMoves.Count;
+							}
+							else
+								pieceScore -= kBishopScore;
+							break;
 
-					case PieceType.Rook:
-						if (currentPiece.pieceColour == colour)
-						{
-							pieceScore += kRookScore;
+						case PieceType.Rook:
+							if (currentPiece.pieceColour == colour)
+							{
+								pieceScore += kRookScore;
 
-							//Extra points for the more move options available.
-							GetHorizontalAndVerticalMoveOptions(gridPosition, currentPiece, boardToScore, ref availableMoves);
-							moveScore += availableMoves.Count;
-						}
-						else
-							pieceScore -= kRookScore;
-						break;
+								//Extra points for the more move options available.
+								GetHorizontalAndVerticalMoveOptions(gridPosition, currentPiece, boardToScore, ref availableMoves);
+								moveScore += availableMoves.Count;
+							}
+							else
+								pieceScore -= kRookScore;
+							break;
 
-					case PieceType.Queen:
-						if (currentPiece.pieceColour == colour)
-						{
-							pieceScore += kQueenScore;
+						case PieceType.Queen:
+							if (currentPiece.pieceColour == colour)
+							{
+								pieceScore += kQueenScore;
 
-							//Extra points for the more move options available.
-							GetDiagonalMoveOptions(gridPosition, currentPiece, boardToScore, ref availableMoves );
-							moveScore += availableMoves.Count;
-							GetHorizontalAndVerticalMoveOptions(gridPosition, currentPiece, boardToScore, ref availableMoves);
-							moveScore += availableMoves.Count;
-						}
-						else
-							pieceScore -= kQueenScore;
-						break;
+								//Extra points for the more move options available.
+								GetDiagonalMoveOptions(gridPosition, currentPiece, boardToScore, ref availableMoves);
+								moveScore += availableMoves.Count;
+								GetHorizontalAndVerticalMoveOptions(gridPosition, currentPiece, boardToScore, ref availableMoves);
+								moveScore += availableMoves.Count;
+							}
+							else
+								pieceScore -= kQueenScore;
+							break;
 
-					case PieceType.King:
-						if (currentPiece.pieceColour == colour)
-						{
-							pieceScore += kKingScore;
-						}
-						else
-						{
-							pieceScore -= kKingScore;
-						}
-						break;
+						case PieceType.King:
+							if (currentPiece.pieceColour == colour)
+							{
+								pieceScore += kKingScore;
+							}
+							else
+							{
+								pieceScore -= kKingScore;
+							}
+							break;
 
-					case PieceType.None:
-						break;
+						case PieceType.None:
+							break;
 
-					default:
-						break;
+						default:
+							break;
+					}
 				}
 			}
-		}
 
-		//------------------------------------------------------------------------------------------------------------------------
-		//CHECK, CHECKMATE & STALEMATE checks
-		//------------------------------------------------------------------------------------------------------------------------
+			//------------------------------------------------------------------------------------------------------------------------
+			//CHECK, CHECKMATE & STALEMATE checks
+			//------------------------------------------------------------------------------------------------------------------------
 
-		//Lets see if we are putting the opponent in check.
-		bool opponentInCheck = false;
-		PieceColour opponentColour = colour == PieceColour.White ? PieceColour.Black : PieceColour.White;
-		if (CheckForCheck(boardToScore, opponentColour))
-		{
-			opponentInCheck = true;
-			positionalScore += kCheckScore;
-
-			//If they are in CHECK they may actually be in CHECKMATE.
-			if (CheckForCheckmate(boardToScore, opponentColour))
+			//Lets see if we are putting the opponent in check.
+			bool opponentInCheck = false;
+			PieceColour opponentColour = colour == PieceColour.White ? PieceColour.Black : PieceColour.White;
+			if (CheckForCheck(boardToScore, opponentColour))
 			{
-				positionalScore += kCheckmateScore;
-			}
-		}
+				opponentInCheck = true;
+				positionalScore += kCheckScore;
 
-		//Can't both be in CHECK, so don't bother checking self if opponent is.
-		if (!opponentInCheck)
-		{
-			//Are we in CHECK?
-			if (CheckForCheck(boardToScore, colour))
-			{
-				positionalScore -= kCheckScore;
-
-				//If we are in CHECK we could also be in CHECKMATE.
-				if (CheckForCheckmate(boardToScore, colour))
+				//If they are in CHECK they may actually be in CHECKMATE.
+				if (CheckForCheckmate(boardToScore, opponentColour))
 				{
-					positionalScore -= kCheckmateScore;
+					positionalScore += kCheckmateScore;
 				}
 			}
-			else
+
+			//Can't both be in CHECK, so don't bother checking self if opponent is.
+			if (!opponentInCheck)
 			{
-				//If we are in not in CHECK are we in STALEMATE?
-				if (CheckForStalemate(boardToScore, colour))
+				//Are we in CHECK?
+				if (CheckForCheck(boardToScore, colour))
 				{
-					positionalScore -= kStalemateScore; //NEVER want a STALEMATE!!!
+					positionalScore -= kCheckScore;
+
+					//If we are in CHECK we could also be in CHECKMATE.
+					if (CheckForCheckmate(boardToScore, colour))
+					{
+						positionalScore -= kCheckmateScore;
+					}
+				}
+				else
+				{
+					//If we are in not in CHECK are we in STALEMATE?
+					if (CheckForStalemate(boardToScore, colour))
+					{
+						positionalScore -= kStalemateScore; //NEVER want a STALEMATE!!!
+					}
 				}
 			}
+
+			//Return the overall score for this board.
+			return (pieceScore * kPieceWeight) + (moveScore * kMoveWeight) + (positionalScore * kPositionalWeight);
 		}
 
-		//Return the overall score for this board.
-		return (pieceScore * kPieceWeight) + (moveScore * kMoveWeight) + (positionalScore * kPositionalWeight);
+		//--------------------------------------------------------------------------------------------------
 	}
-
-	//--------------------------------------------------------------------------------------------------
 }
