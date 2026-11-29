@@ -50,7 +50,7 @@ public class FuzzyFunctions
             return 0.0f;
         }
 
-        // If the input is too high for the gradient, it returns 1 instead.
+        // If the input is within the gradient, it returns 1 instead.
 
         else if (fValue >= fHigh)
         {
