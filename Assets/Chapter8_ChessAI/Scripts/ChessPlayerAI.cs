@@ -226,10 +226,59 @@ public class ChessPlayerAI : ChessPlayer
 
         //--------------------------------------------------------------------------------------------------
 
+		// Minimise is meant to limit the amount of material that a human player will be able to receive.
+
         int Minimise(ChessBoard boardToTest, int currentSearchDepth, ref Move bestMove, int parentHigh)
 		{
-			//Todo: Add code here.
-			return 0;
+
+			// If the tree depth is found, returns to the function that called.
+
+			if (currentSearchDepth == 0)
+			{
+
+				return ScoreTheBoard(boardToTest);
+			}
+
+			// When going through depth, starts high as minimise is looking to limit value / find lowest value.
+
+			int bestValue = MaxInt;
+
+			// A copy of the board is used as to not alter the real board.
+
+			ChessBoard tempBoard = new ChessBoard();
+			tempBoard.CopyInternalBoard(boardToTest);
+
+			// Creates a list of all possible moves.
+
+			List<Move> moves = new List<Move>();
+			GetAllMoveOptions(tempBoard, colour, ref moves);
+
+			if (moves.Count > 0)
+			{
+
+				for (int i = 0; i < moves.Count; i++)
+				{
+
+					// Checks if the best low score beats the maximise highest.
+
+					if (bestValue < parentHigh)
+					{
+
+						return bestValue;
+					}
+
+					else
+					{
+
+						tempBoard.CopyInternalBoard(boardToTest);
+						tempBoard.MovePiece(moves[i].from_Row, moves[i].from_Col, moves[i].to_Row, moves[i].to_Col);
+						int value = Maximise(tempBoard, currentSearchDepth - 1, ref bestMove, bestValue);
+						bestValue = Mathf.Min(bestValue, value);
+					}
+				}
+			}
+
+			return bestValue;
 		}
 
 		//--------------------------------------------------------------------------------------------------
