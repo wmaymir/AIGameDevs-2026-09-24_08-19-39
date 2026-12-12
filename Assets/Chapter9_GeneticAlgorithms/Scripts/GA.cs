@@ -174,7 +174,18 @@ public class GA : MonoBehaviour
 
     void GenerationComplete()
     {
-        //Todo: Add code here.
+        //Check if we have gone through the max number of generations.
+        if (iCurrentGeneration < kMaxNumberOfGenerations)
+        {
+            //Calculate fitness values
+            CalculateFitness();
+
+            //Evolve next gen
+            Evolve();
+
+            //Run next gen
+            RestartGA();
+        }
     }
 
     //--------------------------------------------------------------------------------------
@@ -230,14 +241,34 @@ public class GA : MonoBehaviour
 
     void Selection()
     {
-        //Todo: Add code here.
+        EliteSelection();
+        TournamentSelection();
     }
 
     //--------------------------------------------------------------------------------------
 
     void EliteSelection()
     {
-        //Todo: Add code here.
+        for (int currentChromosome = 0; currentChromosome < kNumberofChromosomes; currentChromosome++)
+        {
+            //Any ship with a fitness above 0.9 is elite
+            if (chromosomeFitness[currentChromosome] >= 0.9f)
+            {
+                //Copy into list of selected chromosomes
+                selectedChromosomes[iNumberOfEliteSelections].Copy(chromosomes[currentChromosome]);
+
+                //Keep track of how many selections
+                iNumberOfEliteSelections++;
+            }
+        }
+        if (iNumberOfEliteSelections % 2 == 1)
+        {
+            //Check if we have an odd number of elite selections- if we do, take an additional copy of the last chromosome to make it even
+            selectedChromosomes[iNumberOfEliteSelections].Copy(selectedChromosomes[iNumberOfEliteSelections - 1]);
+
+            //Increment count
+            iNumberOfEliteSelections++;
+        }
     }
 
     //--------------------------------------------------------------------------------------------------

@@ -190,7 +190,7 @@ public class ChessPlayerAI : ChessPlayer
 			// Process for every move
 			for (int i = 0; i < moves.Count; i++)
 			{
-				// AlphaBeta pruning; if Minimize() wouldn't select that value, don't bother with it
+				// AlphaBeta pruning; if Minimize() wouldn't select that value, don't bother with it. The player wouldn't choose a move that's good for the AI
 				if (bestValue > parentLow)
 				{
 					return bestValue;
