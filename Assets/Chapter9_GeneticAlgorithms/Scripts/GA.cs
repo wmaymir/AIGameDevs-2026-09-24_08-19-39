@@ -275,14 +275,78 @@ public class GA : MonoBehaviour
 
     void TournamentSelection()
     {
-        //Todo: Add code here.  
+        // How many chromosomes are competing in the tournament?
+        int combatantCount = 5;
+
+        // Stores the index of the highest-scoring chromosome
+        int highestIndex;
+
+        // We start iteration at the number of elites selected
+        for (int currentChromosome = iNumberOfEliteSelections; currentChromosome < kNumberofChromosomes; currentChromosome++)
+        {
+            // Grab a first combatant and iterate through all of them, checking to see of they have the highest score
+
+            highestIndex = Random.Range(0, 100) % kNumberofChromosomes;
+            for (int i = 0; i < combatantCount; i++)
+            {
+                // Grab a challenger
+                int index2 = Random.Range(0, 100) % kNumberofChromosomes;
+
+                // Compare
+                if (chromosomeFitness[index2] > chromosomeFitness[highestIndex])
+                {
+                    // If the challenger was better, the get the highest index
+                    highestIndex = index2;
+
+                }
+            }
+        }
     }
 
     //--------------------------------------------------------------------------------------------------
-
+    
     void RouletteWheelSelection()
     {
-        //Todo: Add code here.
+
+        double totalFitness = 0.0f;
+
+        // Iterates through the chromosomes the accumulate total fitness pool used to divide the wheel
+        for (int currentChromosome = 0; currentChromosome < kNumberofChromosomes; currentChromosome++)
+        {
+
+            totalFitness += chromosomeFitness[currentChromosome];
+
+        }
+
+        // Stores the index of the current chromosome
+        int currentIndexInSelectedList = 0;
+
+        // Iterates through all the chromosomes
+        while (currentIndexInSelectedList < kNumberofChromosomes)
+        {
+            // Defines where on the wheel the ball happens to end up
+            double stopPositionOnTheWheel = Random.Range(0.0f, 100.0f);
+
+            // As we build out, the first slice starts at 0
+            double probability = 0.0f;
+
+            // Iterates through the list of chromosomes to see if it was selected or not, building on the previous
+            // one's "probability." Stops when we reach the one the ball is on to save processing.
+            for (int currentChromosome = 0; currentChromosome < kNumberofChromosomes; currentChromosome++)
+            {
+                probability += (chromosomeFitness[currentChromosome] / totalFitness) * 100.0f;
+
+                if (probability > stopPositionOnTheWheel)
+                {
+                    // It won! Place a copy of the chromosome in the selected chromosome list
+                    selectedChromosomes[currentIndexInSelectedList].Copy(chromosomes[currentChromosome]);
+
+                    // Increments one up in the selected / winner's list
+                    currentIndexInSelectedList++;
+                    break;
+                }
+            }
+        }
     }
 
     //--------------------------------------------------------------------------------------------------
