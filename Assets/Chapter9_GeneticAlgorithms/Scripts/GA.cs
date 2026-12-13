@@ -242,7 +242,9 @@ public class GA : MonoBehaviour
     void Selection()
     {
         EliteSelection();
-        TournamentSelection();
+        //TournamentSelection();
+        RouletteWheelSelection();
+        //StochasticSelection();
     }
 
     //--------------------------------------------------------------------------------------
