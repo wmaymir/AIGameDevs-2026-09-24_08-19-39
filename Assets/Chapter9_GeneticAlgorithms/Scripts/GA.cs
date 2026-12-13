@@ -353,7 +353,50 @@ public class GA : MonoBehaviour
 
     void StochasticSelection()
     {
-        //Todo: Add code here.
+
+        double totalFitness = 0.0f;
+
+        // Collects the total fitness level for each chromosome.
+
+        for (int currentChromosome = 0; currentChromosome < kNumberofChromosomes; currentChromosome++)
+        {
+
+            totalFitness += chromosomeFitness[currentChromosome];
+        }
+
+        // Steps through all available options, starting randomly within the first.
+
+        double stepSize = (double)(totalFitness / kNumberofChromosomes);
+        double currentStep = Random.Range(0, 100) % (int)stepSize;
+
+        // Stores the index being accessed at any given time.
+
+        int currentChild = 0;
+        int currentParent = 0;
+        double currentFitness = chromosomeFitness[currentParent];
+
+        // Uses a selection loop to take parent chromosomes and use them for the child.
+
+        do
+        {
+
+            if (currentStep <= currentFitness)
+            {
+
+                selectedChromosomes[currentChild].Copy(chromosomes[currentParent]);
+                currentChild++;
+                currentStep += stepSize;
+            }
+            else
+            {
+
+                if (++currentParent < kNumberofChromosomes)
+                {
+
+                    currentFitness += chromosomeFitness[currentParent];
+                }
+            } 
+        } while (currentChild < kNumberofChromosomes);
     }
 
     //--------------------------------------------------------------------------------------
@@ -402,7 +445,22 @@ public class GA : MonoBehaviour
 
     void Mutation()
     {
-        //Todo: Add code here.
+        
+        // Goes through each chromosome, each one has a chance to mutate.
+
+        for (int currentChromosome = 0; currentChromosome < kNumberofChromosomes; currentChromosome++)
+        {
+
+            for (int geneIndex = 0; geneIndex < Chromosome.kNumberNofGenes; geneIndex++)
+            {
+
+                if (Random.Range(0.0f, 100.0f) < kMutationRate)
+                {
+
+                    chromosomes[currentChromosome].genes[geneIndex].GenerateRandomGene();
+                }
+            }
+        }
     }
 
     //--------------------------------------------------------------------------------------
